@@ -45,3 +45,22 @@ class ClassifyFrameTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EyeAspectRatioTests(unittest.TestCase):
+    def test_open_eye_ratio(self):
+        # a wide-open eye: tall vertical spans relative to width
+        open_eye = [(0, 0), (2, 4), (6, 4), (8, 0), (6, -4), (2, -4)]
+        self.assertAlmostEqual(signals.eye_aspect_ratio(open_eye), 1.0)
+
+    def test_closed_eye_ratio_near_zero(self):
+        closed_eye = [(0, 0), (2, 0.1), (6, 0.1), (8, 0), (6, -0.1), (2, -0.1)]
+        self.assertAlmostEqual(signals.eye_aspect_ratio(closed_eye), 0.025)
+
+    def test_wrong_point_count_rejected(self):
+        with self.assertRaises(ValueError):
+            signals.eye_aspect_ratio([(0, 0)] * 5)
+
+    def test_degenerate_width_rejected(self):
+        with self.assertRaises(ValueError):
+            signals.eye_aspect_ratio([(1, 0), (1, 1), (1, 1), (1, 0), (1, -1), (1, -1)])

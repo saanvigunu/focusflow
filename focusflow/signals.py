@@ -27,3 +27,23 @@ def classify_frame(face_detected, yaw_deg=0.0, pitch_deg=0.0, ear=None):
     if abs(yaw_deg) > YAW_LIMIT_DEG or abs(pitch_deg) > PITCH_LIMIT_DEG:
         return DISTRACTED
     return FOCUSED
+
+
+def eye_aspect_ratio(points):
+    """Eye aspect ratio from 6 eye landmarks: (|p2-p6| + |p3-p5|) / (2|p1-p4|).
+
+    points: 6 (x, y) pairs in any consistent space. Pure math, no camera
+    needed - the webcam layer extracts the points, this stays testable.
+    A lower ratio means a more closed eye.
+    """
+    if len(points) != 6:
+        raise ValueError("eye_aspect_ratio needs exactly 6 points")
+    (p1, p2, p3, p4, p5, p6) = points
+
+    def dist(a, b):
+        return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+    horizontal = dist(p1, p4)
+    if horizontal == 0:
+        raise ValueError("degenerate eye landmarks: p1 == p4")
+    return (dist(p2, p6) + dist(p3, p5)) / (2.0 * horizontal)
