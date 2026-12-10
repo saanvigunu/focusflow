@@ -22,6 +22,9 @@ def classify_frame(face_detected, yaw_deg=0.0, pitch_deg=0.0, ear=None):
     """
     if not face_detected:
         return AWAY
+    # The blink check runs before the pose check on purpose: a blink is one
+    # low-EAR frame (~0.1-0.4s), and a single low-EAR frame is never enough
+    # evidence of distraction by itself, even if the head is also turned.
     if ear is not None and ear < BLINK_EAR:
         return FOCUSED  # blinking is not losing focus
     if abs(yaw_deg) > YAW_LIMIT_DEG or abs(pitch_deg) > PITCH_LIMIT_DEG:
@@ -35,6 +38,11 @@ def eye_aspect_ratio(points):
     points: 6 (x, y) pairs in any consistent space. Pure math, no camera
     needed - the webcam layer extracts the points, this stays testable.
     A lower ratio means a more closed eye.
+
+    Why a ratio: as the head moves toward or away from the camera, every
+    landmark distance shrinks or grows together, so the ratio between them
+    stays roughly constant. That is what lets one fixed BLINK_EAR threshold
+    work without calibrating for how far the user sits from the webcam.
     """
     if len(points) != 6:
         raise ValueError("eye_aspect_ratio needs exactly 6 points")

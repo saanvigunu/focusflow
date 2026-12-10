@@ -16,16 +16,21 @@ def debounce(states, hold=3):
     if hold < 1:
         raise ValueError("hold must be >= 1")
     out = []
-    current = None
-    run_state = None
-    run = 0
+    current = None     # the established state every output frame takes
+    run_state = None   # the challenger: the state currently accumulating a run
+    run = 0            # consecutive frames the challenger has held so far
     for s in states:
         if current is None:
             current = s  # the first frame defines the initial state
             run_state, run = s, 1
         elif s == current:
-            run_state, run = s, 1
+            run_state, run = s, 1  # no challenger while the current state holds
         else:
+            # A different challenger restarts the count at 1; the same one
+            # builds on its previous run. Either way the output keeps the
+            # old state until the challenger completes `hold` frames, which
+            # is the whole point: flips lag `hold` frames behind reality
+            # instead of flickering on every stray classification.
             run = run + 1 if s == run_state else 1
             run_state = s
             if run >= hold:
@@ -42,6 +47,9 @@ def episodes(frames, hold=3):
     frames = list(frames)
     if not frames:
         return []
+    # Debounce first, then group: episode boundaries follow the debounced
+    # states, while timestamps still come from the original frames (sampling
+    # can be irregular, so duration is measured from t values, not counted).
     steady = debounce([s for _, s in frames], hold=hold)
     out = []
     for (t, _), state in zip(frames, steady):
