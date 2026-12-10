@@ -74,6 +74,11 @@ def main(argv=None):
     s.add_argument("--seconds", type=int, default=600)
     s.set_defaults(fn=cmd_sample)
 
+    s = sub.add_parser("history", help="summarize focus across several session logs")
+    s.add_argument("logfiles", nargs="+")
+    s.add_argument("--hold", type=int, default=3, help="frames a state must hold to flip an episode")
+    s.set_defaults(fn=cmd_history)
+
     s = sub.add_parser("record", help="record a session from the webcam (needs opencv/mediapipe)")
     s.add_argument("logfile")
     s.add_argument("--seconds", type=int, default=1500)
@@ -86,3 +91,41 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def cmd_history(args):
+    from .session import summarize_many
+
+    rows = summarize_many(args.logfiles, hold=args.hold)
+    if not rows:
+        print("no frames found in any of the logs", file=sys.stderr)
+        return 1
+    total_span = 0.0
+    total_focused = 0.0
+    any_synthetic = False
+    print("focus history across %d session log(s):" % len(rows))
+    for name, s in rows:
+        fictional = s["source"] == "synthetic"
+        any_synthetic = any_synthetic or fictional
+        print(
+            "  %s: %s focused of %s (%.1f%%), %d away episode(s)%s"
+            % (
+                name,
+                _fmt_s(s["focused_s"]),
+                _fmt_s(s["span_s"]),
+                s["focused_pct"],
+                s["away_episodes"],
+                " - fictional sample" if fictional else "",
+            )
+        )
+        total_span += s["span_s"]
+        total_focused += s["focused_s"]
+    line = "total: %s focused of %s across %d session(s)" % (
+        _fmt_s(total_focused),
+        _fmt_s(total_span),
+        len(rows),
+    )
+    if any_synthetic:
+        line += " (includes fictional sample sessions)"
+    print(line)
+    return 0

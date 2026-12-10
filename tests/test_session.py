@@ -87,3 +87,26 @@ class SampleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SummarizeManyTests(unittest.TestCase):
+    def test_summarizes_each_log_in_order(self):
+        from focusflow.session import summarize_many
+
+        with tempfile.TemporaryDirectory() as d:
+            p1 = os.path.join(d, "one.jsonl")
+            p2 = os.path.join(d, "two.jsonl")
+            write_log(p1, [{"t": float(i), "face": True, "ear": 0.3} for i in range(10)], meta={"source": "real"})
+            write_log(p2, [{"t": float(i), "face": False} for i in range(5)], meta={"source": "synthetic"})
+            rows = summarize_many([p2, p1])
+            self.assertEqual([r[0] for r in rows], [p2, p1])
+            self.assertEqual(rows[1][1]["source"], "real")
+            self.assertEqual(rows[0][1]["away_episodes"], 1)
+
+    def test_empty_logs_are_skipped(self):
+        from focusflow.session import summarize_many
+
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "empty.jsonl")
+            write_log(p, [], meta={"source": "real"})
+            self.assertEqual(summarize_many([p]), [])

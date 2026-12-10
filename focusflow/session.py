@@ -118,3 +118,16 @@ def write_sample(path, seconds=600, fps=1):
                 json.dumps({"t": t, "face": face, "yaw": round(yaw, 2), "pitch": round(pitch, 2), "ear": ear})
                 + "\n"
             )
+
+
+def summarize_many(paths, hold=3):
+    """Summarize several session logs, in the order given.
+
+    Returns a list of (path, stats) for every log that has frames.
+    """
+    out = []
+    for p in paths:
+        meta, frames = load_log(p)
+        if frames:
+            out.append((p, summarize(meta, frames, hold=hold)))
+    return out
