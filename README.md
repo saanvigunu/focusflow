@@ -41,6 +41,20 @@ the log stores raw per-frame measurements (face found, head yaw/pitch,
 eye aspect ratio), not classifications - so you can re-summarize an old
 log with different thresholds without re-recording.
 
+## trends across sessions
+
+one session is an anecdote. `history` lines up several logs so you can
+see whether the focused share is actually moving:
+
+```bash
+python3 -m focusflow history mon.jsonl tue.jsonl wed.jsonl
+```
+
+it prints one line per log (focused time, share, away episodes) and a
+total across all of them. fictional sample logs are marked in every row
+and in the total, so a demo line can never pass as a real session by
+accident.
+
 ## how it reads a frame
 
 - no face in frame: **away** (you left, or the camera lost you)
@@ -58,6 +72,6 @@ of `focusflow/signals.py`.
 python3 -m unittest discover -s tests
 ```
 
-27 tests, standard library only, no camera needed: the signal heuristics,
+31 tests, standard library only, no camera needed: the signal heuristics,
 the debounce, the stats math, and the sample-writer's fictional labeling.
 the webcam layer is thin and only runs when you call `record`.
