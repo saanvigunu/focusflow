@@ -18,6 +18,12 @@ def cmd_summary(args):
         print("no frames in %s" % args.logfile, file=sys.stderr)
         return 1
     stats = summarize(meta, frames, hold=args.hold)
+    if args.as_json:
+        # machine-readable: the same numbers, with the honest source label
+        # carried inside the object so a pipeline can't drop it
+        payload = dict(stats, logfile=args.logfile)
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
     label = stats["source"]
     if label == "synthetic":
         label += " (fictional sample)"
@@ -67,6 +73,7 @@ def main(argv=None):
     s = sub.add_parser("summary", help="summarize a session log")
     s.add_argument("logfile")
     s.add_argument("--hold", type=int, default=3, help="frames a state must hold to flip an episode")
+    s.add_argument("--json", dest="as_json", action="store_true", help="print machine-readable JSON")
     s.set_defaults(fn=cmd_summary)
 
     s = sub.add_parser("sample", help="write a fictional sample session log")
@@ -77,6 +84,7 @@ def main(argv=None):
     s = sub.add_parser("history", help="summarize focus across several session logs")
     s.add_argument("logfiles", nargs="+")
     s.add_argument("--hold", type=int, default=3, help="frames a state must hold to flip an episode")
+    s.add_argument("--json", dest="as_json", action="store_true", help="print machine-readable JSON")
     s.set_defaults(fn=cmd_history)
 
     s = sub.add_parser("record", help="record a session from the webcam (needs opencv/mediapipe)")
@@ -100,6 +108,22 @@ def cmd_history(args):
     if not rows:
         print("no frames found in any of the logs", file=sys.stderr)
         return 1
+    if args.as_json:
+        print(json.dumps(
+            {
+                "sessions": [dict(s, logfile=name) for name, s in rows],
+                "totals": {
+                    "focused_s": sum(s["focused_s"] for _, s in rows),
+                    "span_s": sum(s["span_s"] for _, s in rows),
+                    "n_sessions": len(rows),
+                },
+                # a total that mixes in fictional sessions must say so
+                "includes_synthetic": any(s["source"] == "synthetic" for _, s in rows),
+            },
+            indent=2,
+            sort_keys=True,
+        ))
+        return 0
     total_span = 0.0
     total_focused = 0.0
     any_synthetic = False
