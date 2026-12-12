@@ -41,6 +41,20 @@ the log stores raw per-frame measurements (face found, head yaw/pitch,
 eye aspect ratio), not classifications - so you can re-summarize an old
 log with different thresholds without re-recording.
 
+## machine-readable output
+
+both `summary` and `history` take `--json` for scripting:
+
+```bash
+python3 -m focusflow summary session.jsonl --json
+python3 -m focusflow history *.jsonl --json
+```
+
+the honest labels travel inside the payload: the source field says
+"synthetic" for fictional logs, and a history total that includes
+fictional sessions sets `"includes_synthetic": true`. a pipeline can
+drop the prose; it cannot drop the label without deleting data.
+
 ## trends across sessions
 
 one session is an anecdote. `history` lines up several logs so you can
@@ -72,6 +86,6 @@ of `focusflow/signals.py`.
 python3 -m unittest discover -s tests
 ```
 
-31 tests, standard library only, no camera needed: the signal heuristics,
+34 tests, standard library only, no camera needed: the signal heuristics,
 the debounce, the stats math, and the sample-writer's fictional labeling.
 the webcam layer is thin and only runs when you call `record`.
